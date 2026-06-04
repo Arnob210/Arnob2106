@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lumina Studio - Premium Standalone Photo Suite</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #030303;
+      color: #ffffff;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom Input Range styling to match dark premium design */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 9999px;
+      height: 6px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+      cursor: pointer;
+      transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.25);
+      background: #e2e8f0;
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.8);
+    }
+    /* Fade and tab animations */
+    .fade-in {
+      animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Simple glassmorph accent */
+    .glass-accent {
+      background: rgba(255, 255, 255, 0.02);
+      backdrop-filter: blur(12px);
+      border: 1px border rgba(255, 255, 255, 0.05);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row overflow-hidden bg-[#050505]">
+
+  <!-- Sidebar Control Terminal -->
+  <aside class="w-full md:w-96 bg-[#0c0c0c] border-r border-white/5 flex flex-col z-10 select-none shadow-2xl">
+    <!-- Header Core -->
+    <div class="px-6 py-5 border-b border-white/5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 bg-gradient-to-tr from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-sm font-bold tracking-wider text-white uppercase">Lumina Studio</h1>
+          <p class="text-[10px] text-white/40 tracking-tight font-medium">NEXT-GEN PHOTO SUITE</p>
+        </div>
+      </div>
+      <button id="re-upload-btn" class="hidden p-2 hover:bg-white/5 rounded-xl transition-colors text-white/60 hover:text-white" title="Choose new image">
+        <i data-lucide="refresh-cw" class="w-4.5 h-4.5"></i>
+      </button>
+    </div>
+
+    <!-- Navigation Rail -->
+    <nav id="nav-rail" class="hidden flex px-4 pt-4 pb-2 border-b border-white/5 gap-1 bg-[#090909]">
+      <button onclick="switchTab('presets')" id="btn-tab-presets" class="flex-1 py-2 text-[11px] font-semibold tracking-wider uppercase rounded-lg transition-all bg-white/5 text-white">
+        Presets
+      </button>
+      <button onclick="switchTab('adjust')" id="btn-tab-adjust" class="flex-1 py-2 text-[11px] font-semibold tracking-wider uppercase rounded-lg transition-all text-white/40 hover:text-white/60">
+        Adjust
+      </button>
+      <button onclick="switchTab('transform')" id="btn-tab-transform" class="flex-1 py-2 text-[11px] font-semibold tracking-wider uppercase rounded-lg transition-all text-white/40 hover:text-white/60">
+        Transform
+      </button>
+      <button onclick="switchTab('ai')" id="btn-tab-ai" class="flex-1 py-2 text-[11px] font-semibold tracking-wider uppercase rounded-lg transition-all text-white/40 hover:text-white/60 flex items-center justify-center gap-1.5 accent-indigo-400">
+        AI Edit
+      </button>
+    </nav>
+
+    <!-- Scrollable Control Panel Area -->
+    <div class="flex-1 overflow-y-auto p-6 space-y-6">
+      
+      <!-- Upload Dropzone Sidebar Message (displayed when no image exists) -->
+      <div id="sidebar-empty" class="h-full flex flex-col items-center justify-center text-center space-y-5 py-12">
+        <div class="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center text-white/20 border border-white/5">
+          <i data-lucide="image-plus" class="w-7 h-7"></i>
+        </div>
+        <div>
+          <h2 class="font-semibold text-white/90">No Image Uploaded</h2>
+          <p class="text-xs text-white/40 mt-1.5 max-w-[200px] mx-auto leading-relaxed">
+            Drag and drop your image template onto the workspace or click to select files.
+          </p>
+        </div>
+        <button onclick="triggerUpload()" class="px-6 py-2.5 bg-white text-black hover:bg-neutral-200 active:scale-95 text-xs font-semibold rounded-xl transition-all shadow-md">
+          Select Source File
+        </button>
+      </div>
+
+      <!-- Control Modules -->
+      <div id="controls-modules" class="hidden space-y-6 fade-in">
+        
+        <!-- MODULE: PRESETS -->
+        <div id="panel-presets" class="space-y-4">
+          <div class="flex justify-between items-center pb-2 border-b border-white/5">
+            <h3 class="text-xs font-bold tracking-wider text-white/60 uppercase">Preset Styles</h3>
+            <span class="text-[10px] text-white/30 font-medium">ONE-CLICK FILTER</span>
+          </div>
+          
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="applyPresetFilter('original')" class="preset-btn px-4 py-3 bg-white/5 border border-white/10 hover:border-white/20 hover:bg-white/10 rounded-xl text-left transition-all">
+              <p class="text-xs font-semibold text-white">Original</p>
+              <p class="text-[9px] text-white/40 mt-0.5">Reset filters</p>
+            </button>
+            <button onclick="applyPresetFilter('cyberpunk')" class="preset-btn px-4 py-3 bg-white/5 border border-white/10 hover:border-white/20 hover:bg-white/10 rounded-xl text-left transition-all">
+              <p class="text-xs font-semibold text-indigo-400">Cyberpunk</p>
+              <p class="text-[9px] text-white/40 mt-0.5">Neon glow & tint</p>
+            </button>
+            <button onclick="applyPresetFilter('vintage')" class="preset-btn px-4 py-3 bg-white/5 border border-white/10 hover:border-white/20 hover:bg-white/10 rounded-xl text-left transition-all">
+              <p class="text-xs font-semibold text-yellow-600/80">Vintage</p>
+              <p class="text-[9px] text-white/40 mt-0.5">Warm faded sepia</p>
+            </button>
+            <button onclick="applyPresetFilter('noir')" class="preset-btn px-4 py-3 bg-white/5 border border-white/10 hover:border-white/20 hover:bg-white/10 rounded-xl text-left transition-all">
+              <p class="text-xs font-semibold text-stone-300">Cinematic Noir</p>
+              <p class="text-[9px] text-white/40 mt-0.5">Deep monochrome</p>
+            </button>
+            <button onclick="applyPresetFilter('cozy')" class="preset-btn px-4 py-3 bg-white/5 border border-white/10 hover:border-white/20 hover:bg-white/10 rounded-xl text-left transition-all">
+              <p class="text-xs font-semibold text-orange-400/80">Cozy Warmth</p>
+              <p class="text-[9px] text-white/40 mt-0.5">Rich sunset hues</p>
+            </button>
+            <button onclick="applyPresetFilter('dream')" class="preset-btn px-4 py-3 bg-white/5 border border-white/10 hover:border-white/20 hover:bg-white/10 rounded-xl text-left transition-all">
+              <p class="text-xs font-semibold text-cyan-400">Cold Dream</p>
+              <p class="text-[9px] text-white/40 mt-0.5">Ethereal soft chill</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- MODULE: ADJUST SLIDERS -->
+        <div id="panel-adjust" class="hidden space-y-5">
+          <div class="flex justify-between items-center pb-2 border-b border-white/5">
+            <h3 class="text-xs font-bold tracking-wider text-white/60 uppercase">Manual Adjustments</h3>
+            <span class="text-[10px] text-white/30 font-medium">PRECISION CONTROL</span>
+          </div>
+
+          <!-- Brightness -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-white/60 flex items-center gap-1.5 text-[11px]"><i data-lucide="sun" class="w-3.5 h-3.5"></i> Brightness</span>
+              <span id="val-brightness" class="font-mono text-[10px] text-white/40">100%</span>
+            </div>
+            <input type="range" id="slider-brightness" min="0" max="200" value="100" class="w-full" oninput="updateFilter('brightness', this.value)">
+          </div>
+
+          <!-- Contrast -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-white/60 flex items-center gap-1.5 text-[11px]"><i data-lucide="contrast" class="w-3.5 h-3.5"></i> Contrast</span>
+              <span id="val-contrast" class="font-mono text-[10px] text-white/40">100%</span>
+            </div>
+            <input type="range" id="slider-contrast" min="0" max="200" value="100" class="w-full" oninput="updateFilter('contrast', this.value)">
+          </div>
+
+          <!-- Saturation -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-white/60 flex items-center gap-1.5 text-[11px]"><i data-lucide="droplet" class="w-3.5 h-3.5"></i> Saturation</span>
+              <span id="val-saturation" class="font-mono text-[10px] text-white/40">100%</span>
+            </div>
+            <input type="range" id="slider-saturation" min="0" max="200" value="100" class="w-full" oninput="updateFilter('saturation', this.value)">
+          </div>
+
+          <!-- Hue Rotate -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-white/60 flex items-center gap-1.5 text-[11px]"><i data-lucide="blend" class="w-3.5 h-3.5"></i> Hue Rotation</span>
+              <span id="val-hueRotate" class="font-mono text-[10px] text-white/40">0°</span>
+            </div>
+            <input type="range" id="slider-hueRotate" min="0" max="360" value="0" class="w-full" oninput="updateFilter('hueRotate', this.value)">
+          </div>
+
+          <!-- Grayscale -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-white/60 text-[11px]">Grayscale</span>
+              <span id="val-grayscale" class="font-mono text-[10px] text-white/40">0%</span>
+            </div>
+            <input type="range" id="slider-grayscale" min="0" max="100" value="0" class="w-full" oninput="updateFilter('grayscale', this.value)">
+          </div>
+
+          <!-- Sepia -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-white/60 text-[11px]">Sepia Tone</span>
+              <span id="val-sepia" class="font-mono text-[10px] text-white/40">0%</span>
+            </div>
+            <input type="range" id="slider-sepia" min="0" max="100" value="0" class="w-full" oninput="updateFilter('sepia', this.value)">
+          </div>
+
+          <!-- Blur -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-white/60 text-[11px]">Defocus (Blur)</span>
+              <span id="val-blur" class="font-mono text-[10px] text-white/40">0px</span>
+            </div>
+            <input type="range" id="slider-blur" min="0" max="25" value="0" class="w-full" oninput="updateFilter('blur', this.value)">
+          </div>
+
+          <!-- Invert -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-white/60 text-[11px]">Invert colors</span>
+              <span id="val-invert" class="font-mono text-[10px] text-white/40">0%</span>
+            </div>
+            <input type="range" id="slider-invert" min="0" max="100" value="0" class="w-full" oninput="updateFilter('invert', this.value)">
+          </div>
+
+          <button onclick="resetFilters()" class="w-full py-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2 mt-4 border border-white/5">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Clear Filter Mix
+          </button>
+        </div>
+
+        <!-- MODULE: TRANSFORM TOOLS -->
+        <div id="panel-transform" class="hidden space-y-5">
+          <div class="flex justify-between items-center pb-2 border-b border-white/5">
+            <h3 class="text-xs font-bold tracking-wider text-white/60 uppercase">Spatial Layout</h3>
+            <span class="text-[10px] text-white/30 font-medium">TRANSFORMS</span>
+          </div>
+
+          <div class="space-y-4">
+            <!-- Rotations -->
+            <div>
+              <p class="text-[10px] font-bold text-white/40 uppercase tracking-widest mb-2.5">Rotate Context</p>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="applyTransform('rotate', -90)" class="py-3 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/25 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-2">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4 text-white/60"></i> Rotate Left
+                </button>
+                <button onclick="applyTransform('rotate', 90)" class="py-3 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/25 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-2">
+                  <i data-lucide="rotate-cw" class="w-4 h-4 text-white/60"></i> Rotate Right
+                </button>
+              </div>
+            </div>
+
+            <!-- Flips -->
+            <div class="pt-2">
+              <p class="text-[10px] font-bold text-white/40 uppercase tracking-widest mb-2.5">Mirror / Alignment</p>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="applyTransform('flipH')" class="py-3 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/25 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-2">
+                  <i data-lucide="flip-horizontal" class="w-4 h-4 text-white/60"></i> Flip Horizontal
+                </button>
+                <button onclick="applyTransform('flipV')" class="py-3 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/25 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-2">
+                  <i data-lucide="flip-vertical" class="w-4 h-4 text-white/60"></i> Flip Vertical
+                </button>
+              </div>
+            </div>
+
+            <!-- Pre-engineered Aspect Fit parameters (resizes preview container aspect visually) -->
+            <div class="pt-2">
+              <p class="text-[10px] font-bold text-white/40 uppercase tracking-widest mb-2.5">Fit aspect presets</p>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button onclick="setClipAspect('free')" id="aspect-free" class="aspect-toggle-btn py-2 bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 rounded-lg text-[10px] font-semibold tracking-wider uppercase transition-all">
+                  Free
+                </button>
+                <button onclick="setClipAspect('1:1')" id="aspect-1-1" class="aspect-toggle-btn py-2 bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 rounded-lg text-[10px] font-semibold tracking-wider uppercase transition-all">
+                  1:1
+                </button>
+                <button onclick="setClipAspect('16:9')" id="aspect-16-9" class="aspect-toggle-btn py-2 bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 rounded-lg text-[10px] font-semibold tracking-wider uppercase transition-all">
+                  16:9
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODULE: AI MAGICAL EDITOR & CHIPS -->
+        <div id="panel-ai" class="hidden space-y-5">
+          <div class="flex justify-between items-center pb-2 border-b border-white/5">
+            <h3 class="text-xs font-bold tracking-wider text-white/60 uppercase">Gemini Interactive AI</h3>
+            <span class="text-[10px] text-white/30 font-medium">BETA WORKSPACE</span>
+          </div>
+
+          <!-- API Key Core Validation -->
+          <div class="space-y-2">
+            <label class="text-[10px] font-bold text-white/40 uppercase tracking-widest">Google Gemini API Key</label>
+            <input type="password" id="api-key-input" placeholder="Paste your GEMINI_API_KEY here" class="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-xs focus:outline-none focus:border-white/20 transition-all font-mono">
+            <p class="text-[9px] text-white/35 leading-relaxed">
+              Your API key manages the generation workflow locally. It remains stored exclusively in your browser storage.
+            </p>
+          </div>
+
+          <!-- AI Prompts Presets -->
+          <div class="space-y-2.5">
+            <label class="text-[10px] font-bold text-white/40 uppercase tracking-widest">Quick AI Prompt formulas</label>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="insertPrompt('Convert this image into a beautiful detailed watercolor painting with splashes of colors')" class="text-[10px] bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/10 px-2.5 py-1.5 rounded-lg text-white/70 transition-all">
+                Watercolor
+              </button>
+              <button onclick="insertPrompt('Transform this picture into a neon-tinted cyberpunk graphic layout illustration')" class="text-[10px] bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/10 px-2.5 py-1.5 rounded-lg text-white/70 transition-all">
+                Cyberpunk
+              </button>
+              <button onclick="insertPrompt('Make it look like an elegant hand-drawn detailed vintage sketch in black and white charcoal')" class="text-[10px] bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/10 px-2.5 py-1.5 rounded-lg text-white/70 transition-all">
+                Pencil Sketch
+              </button>
+              <button onclick="insertPrompt('Replace the background of this image with a cosmic constellation space layout with nebula gases')" class="text-[10px] bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/10 px-2.5 py-1.5 rounded-lg text-white/70 transition-all">
+                Cosmic Void
+              </button>
+              <button onclick="insertPrompt('Convert this image to classical oil painting on canvas with rich textured details')" class="text-[10px] bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/10 px-2.5 py-1.5 rounded-lg text-white/70 transition-all">
+                Oil Painting
+              </button>
+              <button onclick="insertPrompt('Add dramatic volumetric sunbeams breaking through cinematic morning mist')" class="text-[10px] bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/10 px-2.5 py-1.5 rounded-lg text-white/70 transition-all">
+                God Rays
+              </button>
+            </div>
+          </div>
+
+          <!-- Text prompt core -->
+          <div class="space-y-2">
+            <label class="text-[10px] font-bold text-white/40 uppercase tracking-widest">Manual instruction</label>
+            <textarea id="ai-prompt" placeholder="e.g. 'Add a galaxy overlay background, make the lights glow intensely like neon signs'" class="w-full h-24 bg-white/5 border border-white/10 rounded-xl p-3 text-xs focus:outline-none focus:border-white/20 transition-all resize-none"></textarea>
+          </div>
+
+          <button onclick="applyAiMagic()" id="ai-submit-btn" class="w-full py-3 bg-gradient-to-r from-indigo-500 via-purple-600 to-indigo-700 text-white rounded-xl font-bold hover:shadow-lg hover:shadow-indigo-500/10 hover:opacity-95 transition-all active:scale-95 flex items-center justify-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4"></i> Apply AI Magic
+          </button>
+          
+          <p class="text-[9px] text-white/25 leading-relaxed text-center">
+            Powered by gemini-2.5-flash-image API endpoints. Be descriptive to maximize fidelity.
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Export & Format Select Controls (Footer) -->
+    <div id="sidebar-footer" class="hidden p-6 border-t border-white/5 bg-[#090909] space-y-4">
+      <div id="save-format-module" class="flex items-center justify-between">
+        <span class="text-[10px] font-bold text-white/40 uppercase tracking-widest">Export Options</span>
+        <div class="flex p-0.5 bg-white/5 rounded-lg border border-white/5">
+          <button onclick="setExpFormat('png')" id="fmt-png" class="px-2.5 py-1 text-[9px] font-bold tracking-widest uppercase rounded-md bg-white/10 text-white transition-all">PNG</button>
+          <button onclick="setExpFormat('jpg')" id="fmt-jpg" class="px-2.5 py-1 text-[9px] font-bold tracking-widest uppercase rounded-md text-white/50 hover:text-white transition-all">JPG</button>
+        </div>
+      </div>
+
+      <div class="flex gap-2.5">
+        <button onclick="undo()" id="undo-btn" disabled class="flex-1 py-3 bg-white/5 hover:bg-white/10 rounded-xl text-xs font-semibold transition-all disabled:opacity-20 flex items-center justify-center gap-1.5 border border-white/5">
+          Undo
+        </button>
+        <button onclick="downloadImage()" class="flex-1 py-3 bg-white text-black hover:bg-neutral-100 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-lg active:scale-95">
+          <i data-lucide="download" class="w-4 h-4"></i> Export File
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Principal Workspace Canvas Visualizer -->
+  <main class="flex-1 bg-[#050505] relative flex items-center justify-center p-6 md:p-12 overflow-hidden">
+    <!-- File Input Interface -->
+    <input type="file" id="image-file-input" accept="image/*" class="hidden" onchange="loadUploadedImage(event)">
+
+    <!-- Empty Canvas Dropzone Screen -->
+    <div id="canvas-dropzone" onclick="triggerUpload()" class="max-w-lg w-full aspect-square border border-dashed border-white/10 rounded-[32px] flex flex-col items-center justify-center gap-6 group cursor-pointer hover:border-indigo-500/40 hover:bg-indigo-500/[0.01] transition-all duration-300">
+      <div class="w-20 h-20 bg-white/[0.02] border border-white/5 group-hover:border-indigo-500/20 group-hover:bg-indigo-500/5 rounded-full flex items-center justify-center text-white/20 group-hover:scale-105 group-hover:text-indigo-400 transition-all duration-500">
+        <i data-lucide="cloud-upload" class="w-8 h-8"></i>
+      </div>
+      <div class="text-center">
+        <p class="text-lg font-medium text-white/80">Select template to load studio</p>
+        <p class="text-xs text-white/40 mt-1 max-w-[280px] leading-relaxed mx-auto">
+          Drop your desired image here, or browse local systems to initialize layout canvas.
+        </p>
+      </div>
+    </div>
+
+    <!-- Active Canvas Stage Window -->
+    <div id="canvas-container" class="hidden relative max-w-full max-h-full shadow-2xl rounded-2xl overflow-hidden bg-[#0d0d0d] border border-white/5 flex items-center justify-center p-4">
+      <canvas id="main-editor-canvas" class="max-w-full max-h-[75vh] object-contain block rounded-lg transition-all"></canvas>
+      
+      <!-- Loader Interface Splash -->
+      <div id="loader-overlay" class="hidden absolute inset-0 bg-black/85 backdrop-blur-md flex flex-col items-center justify-center gap-4.5 z-20">
+        <div class="relative flex items-center justify-center">
+          <div class="animate-spin rounded-full h-14 w-14 border-t-2 border-b-2 border-indigo-500"></div>
+          <i data-lucide="sparkles" class="absolute text-indigo-400 animate-pulse w-5 h-5"></i>
+        </div>
+        <p class="text-md font-medium tracking-wide text-white/90">Lumina AI Editor rendering...</p>
+        <p class="text-xs text-white/40 tracking-tight">Accessing safety configurations and filters.</p>
+      </div>
+    </div>
+
+    <!-- Live Preview Indicator Header badge -->
+    <div id="preview-indicator" class="hidden absolute bottom-8 left-1/2 -translate-x-1/2 px-4 py-2 bg-white/5 backdrop-blur-md border border-white/5 rounded-full text-[10px] uppercase tracking-[0.2em] text-white/40 font-bold">
+      Lumina Studio Live Canvas
+    </div>
+  </main>
+
+  <script>
+    // App State Variables
+    let activeImageSrc = null;
+    let imageHistory = [];
+    let exportFormat = 'png';
+    let localActiveTab = 'presets';
+
+    const activeTransforms = {
+      rotation: 0,
+      flipH: 1,
+      flipV: 1,
+      aspect: 'free'
+    };
+
+    const activeFilters = {
+      brightness: 100,
+      contrast: 100,
+      saturation: 100,
+      hueRotate: 0,
+      grayscale: 0,
+      sepia: 0,
+      blur: 0,
+      invert: 0
+    };
+
+    // Initialize Lucide Vectors
+    lucide.createIcons();
+
+    // Pull local cached Google credentials
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedKey = localStorage.getItem('GEMINI_API_KEY');
+      if (savedKey) {
+        document.getElementById('api-key-input').value = savedKey;
+      }
+    });
+
+    // Invoke Upload actions
+    function triggerUpload() {
+      document.getElementById('image-file-input').click();
+    }
+
+    // Drag-drop layout control
+    const dropzone = document.getElementById('canvas-dropzone');
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('border-indigo-500/30', 'bg-indigo-500/[0.01]');
+    });
+    dropzone.addEventListener('dragleave', () => {
+      dropzone.classList.remove('border-indigo-500/30', 'bg-indigo-500/[0.01]');
+    });
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('border-indigo-500/30', 'bg-indigo-500/[0.01]');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        processUploadedFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    function loadUploadedImage(event) {
+      if (event.target.files && event.target.files[0]) {
+        processUploadedFile(event.target.files[0]);
+      }
+    }
+
+    function processUploadedFile(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        activeImageSrc = e.target.result;
+        imageHistory = [activeImageSrc];
+        
+        // Reset full spatial settings & filter state
+        resetFilters();
+        activeTransforms.rotation = 0;
+        activeTransforms.flipH = 1;
+        activeTransforms.flipV = 1;
+
+        showStudioWorkspace();
+        renderCanvas();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function showStudioWorkspace() {
+      document.getElementById('canvas-dropzone').classList.add('hidden');
+      document.getElementById('sidebar-empty').classList.add('hidden');
+      
+      document.getElementById('canvas-container').classList.remove('hidden');
+      document.getElementById('controls-modules').classList.remove('hidden');
+      document.getElementById('sidebar-footer').classList.remove('hidden');
+      document.getElementById('re-upload-btn').classList.remove('hidden');
+      document.getElementById('preview-indicator').classList.remove('hidden');
+      document.getElementById('nav-rail').classList.remove('hidden');
+
+      document.getElementById('re-upload-btn').onclick = triggerUpload;
+    }
+
+    // Master Render Engine utilizing custom matrix projections to rotate & flip nicely
+    function renderCanvas() {
+      if (!activeImageSrc) return;
+      const canvas = document.getElementById('main-editor-canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const img = new Image();
+      img.src = activeImageSrc;
+      img.onload = () => {
+        // Evaluate landscape or portrait alignment changes based on rotation parameters
+        const isRotated90or270 = (activeTransforms.rotation % 180) !== 0;
+        const canvasWidth = isRotated90or270 ? img.height : img.width;
+        const canvasHeight = isRotated90or270 ? img.width : img.height;
+
+        canvas.width = canvasWidth;
+        canvas.height = canvasHeight;
+
+        ctx.save();
+
+        // Canvas Image Filter application (Supports deep hardware acceleration inside browser context)
+        ctx.filter = `
+          brightness(${activeFilters.brightness}%)
+          contrast(${activeFilters.contrast}%)
+          saturate(${activeFilters.saturation}%)
+          hue-rotate(${activeFilters.hueRotate}deg)
+          grayscale(${activeFilters.grayscale}%)
+          sepia(${activeFilters.sepia}%)
+          blur(${activeFilters.blur}px)
+          invert(${activeFilters.invert}%)
+        `;
+
+        // Coordinate configuration transformations
+        ctx.translate(canvasWidth / 2, canvasHeight / 2);
+        ctx.rotate((activeTransforms.rotation * Math.PI) / 180);
+        ctx.scale(activeTransforms.flipH, activeTransforms.flipV);
+
+        // Render the image central to translated coordinates
+        ctx.drawImage(img, -img.width / 2, -img.height / 2);
+        ctx.restore();
+      };
+    }
+
+    // Interactive slider bindings
+    function updateFilter(filterType, value) {
+      activeFilters[filterType] = value;
+      
+      let suffix = '%';
+      if (filterType === 'blur') suffix = 'px';
+      if (filterType === 'hueRotate') suffix = '°';
+      
+      document.getElementById(`val-${filterType}`).innerText = value + suffix;
+      renderCanvas();
+    }
+
+    function resetFilters() {
+      activeFilters.brightness = 100;
+      activeFilters.contrast = 100;
+      activeFilters.saturation = 100;
+      activeFilters.hueRotate = 0;
+      activeFilters.grayscale = 0;
+      activeFilters.sepia = 0;
+      activeFilters.blur = 0;
+      activeFilters.invert = 0;
+
+      // Sync ranges visual models
+      Object.keys(activeFilters).forEach(key => {
+        const input = document.getElementById(`slider-${key}`);
+        if (input) {
+          input.value = activeFilters[key];
+          let suffix = '%';
+          if (key === 'blur') suffix = 'px';
+          if (key === 'hueRotate') suffix = '°';
+          document.getElementById(`val-${key}`).innerText = activeFilters[key] + suffix;
+        }
+      });
+      renderCanvas();
+    }
+
+    // Apply filter presets
+    function applyPresetFilter(presetType) {
+      // De-accent other presets items
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.classList.remove('border-indigo-500/30', 'bg-indigo-500/5');
+      });
+
+      resetFilters();
+
+      if (presetType === 'cyberpunk') {
+        activeFilters.saturation = 170;
+        activeFilters.contrast = 115;
+        activeFilters.hueRotate = 315;
+        activeFilters.brightness = 105;
+      } else if (presetType === 'vintage') {
+        activeFilters.sepia = 65;
+        activeFilters.contrast = 85;
+        activeFilters.brightness = 95;
+        activeFilters.saturation = 80;
+      } else if (presetType === 'noir') {
+        activeFilters.grayscale = 100;
+        activeFilters.contrast = 145;
+        activeFilters.brightness = 90;
+      } else if (presetType === 'cozy') {
+        activeFilters.sepia = 30;
+        activeFilters.saturation = 135;
+        activeFilters.brightness = 105;
+        activeFilters.contrast = 105;
+      } else if (presetType === 'dream') {
+        activeFilters.hueRotate = 180;
+        activeFilters.saturation = 110;
+        activeFilters.blur = 1;
+        activeFilters.contrast = 100;
+      }
+
+      // Populate configurations back to ranges
+      Object.keys(activeFilters).forEach(key => {
+        const input = document.getElementById(`slider-${key}`);
+        if (input) {
+          input.value = activeFilters[key];
+          let suffix = '%';
+          if (key === 'blur') suffix = 'px';
+          if (key === 'hueRotate') suffix = '°';
+          document.getElementById(`val-${key}`).innerText = activeFilters[key] + suffix;
+        }
+      });
+
+      renderCanvas();
+    }
+
+    // Spatial transforms controllers
+    function applyTransform(action, value) {
+      if (action === 'rotate') {
+        activeTransforms.rotation = (activeTransforms.rotation + value) % 360;
+        if (activeTransforms.rotation < 0) activeTransforms.rotation += 360;
+      } else if (action === 'flipH') {
+        activeTransforms.flipH = activeTransforms.flipH === 1 ? -1 : 1;
+      } else if (action === 'flipV') {
+        activeTransforms.flipV = activeTransforms.flipV === 1 ? -1 : 1;
+      }
+      renderCanvas();
+    }
+
+    // Layout vis aspect adjustments
+    function setClipAspect(aspectType) {
+      document.querySelectorAll('.aspect-toggle-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-500/10', 'border-indigo-500/30', 'text-indigo-400');
+        btn.classList.add('bg-white/5', 'border-white/10', 'text-white/60');
+      });
+
+      const elementMap = {
+        'free': 'aspect-free',
+        '1:1': 'aspect-1-1',
+        '16:9': 'aspect-16-9'
+      };
+
+      const targetBtn = document.getElementById(elementMap[aspectType]);
+      targetBtn.classList.remove('bg-white/5', 'border-white/10', 'text-white/60');
+      targetBtn.classList.add('bg-indigo-500/10', 'border-indigo-500/30', 'text-indigo-400');
+
+      const container = document.getElementById('canvas-container');
+      container.classList.remove('aspect-video', 'aspect-square', 'aspect-auto');
+      
+      if (aspectType === '1:1') {
+        container.classList.add('aspect-square');
+      } else if (aspectType === '16:9') {
+        container.classList.add('aspect-video');
+      } else {
+        container.classList.add('aspect-auto');
+      }
+    }
+
+    // Global navigation rail controller
+    function switchTab(tabName) {
+      localActiveTab = tabName;
+      const tabKeys = ['presets', 'adjust', 'transform', 'ai'];
+      
+      tabKeys.forEach(key => {
+        const btn = document.getElementById(`btn-tab-${key}`);
+        const panel = document.getElementById(`panel-${key}`);
+        if (key === tabName) {
+          btn.className = "flex-1 py-2 text-[11px] font-semibold tracking-wider uppercase rounded-lg transition-all bg-white/10 text-white";
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = "flex-1 py-2 text-[11px] font-semibold tracking-wider uppercase rounded-lg transition-all text-white/40 hover:text-white/60";
+          panel.classList.add('hidden');
+        }
+      });
+    }
+
+    // Quick insertion prompt strings inside textarea
+    function insertPrompt(promptText) {
+      document.getElementById('ai-prompt').value = promptText;
+    }
+
+    // Toggle export mime settings
+    function setExpFormat(formatType) {
+      exportFormat = formatType;
+      const btnPng = document.getElementById('fmt-png');
+      const btnJpg = document.getElementById('fmt-jpg');
+
+      if (formatType === 'png') {
+        btnPng.className = "px-2.5 py-1 text-[9px] font-bold tracking-widest uppercase rounded-md bg-white/10 text-white transition-all";
+        btnJpg.className = "px-2.5 py-1 text-[9px] font-bold tracking-widest uppercase rounded-md text-white/50 hover:text-white transition-all";
+      } else {
+        btnJpg.className = "px-2.5 py-1 text-[9px] font-bold tracking-widest uppercase rounded-md bg-white/10 text-white transition-all";
+        btnPng.className = "px-2.5 py-1 text-[9px] font-bold tracking-widest uppercase rounded-md text-white/50 hover:text-white transition-all";
+      }
+    }
+
+    // Output local compiled file
+    function downloadImage() {
+      const canvas = document.getElementById('main-editor-canvas');
+      const link = document.createElement('a');
+      
+      const fileExt = exportFormat === 'png' ? 'png' : 'jpeg';
+      link.download = `lumina_export.${fileExt}`;
+      link.href = canvas.toDataURL(`image/${fileExt}`);
+      link.click();
+    }
+
+    // History undo logic
+    function undo() {
+      if (imageHistory.length > 1) {
+        imageHistory.pop();
+        activeImageSrc = imageHistory[imageHistory.length - 1];
+        
+        // Reset adjust ranges to prevent parameters double-accumulation error
+        resetFilters();
+        renderCanvas();
+        checkHistoryState();
+      }
+    }
+
+    function checkHistoryState() {
+      const undoBtn = document.getElementById('undo-btn');
+      if (imageHistory.length > 1) {
+        undoBtn.disabled = false;
+      } else {
+        undoBtn.disabled = true;
+      }
+    }
+
+    // Gemini API Direct REST Integrator
+    async function applyAiMagic() {
+      const key = document.getElementById('api-key-input').value.trim();
+      const prompt = document.getElementById('ai-prompt').value.trim();
+      const canvas = document.getElementById('main-editor-canvas');
+
+      if (!key) {
+        alert("Please paste your Gemini API key inside the field before submitting AI Requests.");
+        return;
+      }
+      if (!prompt) {
+        alert("Please select or write an AI Edit Prompt.");
+        return;
+      }
+
+      // Local store key
+      localStorage.setItem('GEMINI_API_KEY', key);
+
+      // Display loader screen overlay
+      document.getElementById('loader-overlay').classList.remove('hidden');
+
+      try {
+        const base64Content = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+        
+        const payload = {
+          contents: [{
+            parts: [
+              {
+                inlineData: {
+                  mimeType: "image/jpeg",
+                  data: base64Content
+                }
+              },
+              {
+                text: prompt
+              }
+            ]
+          }]
+        };
+
+        const response = await fetch(`https://generativetoolkit.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${key}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          const errorResp = await response.json();
+          throw new Error(errorResp?.error?.message || "Internal API Service Error");
+        }
+
+        const data = await response.json();
+        const candidatePart = data?.candidates?.[0]?.content?.parts?.find(part => part.inlineData);
+
+        if (candidatePart && candidatePart.inlineData?.data) {
+          const imageUrlResult = `data:image/png;base64,${candidatePart.inlineData.data}`;
+          activeImageSrc = imageUrlResult;
+          imageHistory.push(imageUrlResult);
+          
+          resetFilters();
+          renderCanvas();
+          checkHistoryState();
+          
+          document.getElementById('ai-prompt').value = ""; // Empty Prompts
+        } else {
+          throw new Error("API executed but did not return updated inlineData image layers. Make sure you describe an image change.");
+        }
+
+      } catch (err) {
+        console.error(err);
+        alert(`Gemini AI Generation Failed: ${err.message}`);
+      } finally {
+        document.getElementById('loader-overlay').classList.add('hidden');
+      }
+    }
+  </script>
+</body>
+</html>
